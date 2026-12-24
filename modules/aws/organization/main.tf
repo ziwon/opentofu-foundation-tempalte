@@ -51,10 +51,11 @@ resource "aws_organizations_organizational_unit" "nested" {
 }
 
 resource "aws_organizations_account" "this" {
-  for_each  = var.accounts
-  name      = coalesce(each.value.name, each.key)
-  email     = each.value.email
-  parent_id = local.unit_ids[each.value.organizational_unit]
+  for_each   = var.accounts
+  name       = coalesce(each.value.name, each.key)
+  email      = each.value.email
+  parent_id  = local.unit_ids[each.value.organizational_unit]
+  depends_on = [aws_iam_organizations_features.root_access]
   lifecycle { prevent_destroy = true }
 }
 

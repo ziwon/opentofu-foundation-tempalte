@@ -142,7 +142,9 @@ top-level organizational unit. Member accounts cannot:
 - act as the root user, except in `sts:AssumeRoot` sessions from the management account,
 - create IAM users, access keys, or console passwords.
 
-The organization also centralizes root access, so new member accounts have no root password.
+OpenTofu enables [centralized root access](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-enable-root-access.html)
+before creating member accounts. New members start without root credentials. Review
+existing accounts separately because enabling the feature leaves their credentials in place.
 
 ## Set it up
 
