@@ -15,8 +15,11 @@ ROOT = Path(__file__).resolve().parents[1]
 AWS_DEPLOYMENTS = ("dev/aws/network/core", "stage/aws/network/core", "prod/aws/network/core",
                    "org/aws/identity/identity-center", "identity/aws/identity/identity-center")
 DEPLOYMENTS = (*AWS_DEPLOYMENTS, "dev/gcp/network/core", "dev/local/foundation/catalog")
-AWS_KEYS = ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
-            "AWS_ACCESS_KEY", "AWS_SECRET_KEY", "AWS_SECURITY_TOKEN")
+AWS_PROFILE_OVERRIDES = (
+    "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
+    "AWS_ACCESS_KEY", "AWS_SECRET_KEY", "AWS_SECURITY_TOKEN",
+    "AWS_WEB_IDENTITY_TOKEN_FILE", "AWS_ROLE_ARN",
+)
 AWS_DEV = "DEPLOY_ENV=dev\nDEPLOY_CLOUD=aws\nAWS_PROFILE=sandbox\nAWS_REGION=us-east-1\n"
 LOCAL_DEV = "DEPLOY_ENV=dev\nDEPLOY_CLOUD=local\n"
 
@@ -119,8 +122,8 @@ class ContextTests(unittest.TestCase):
                 self.assertFails(self.run_tool("use", "aws.dev", AWS_PROFILE="inherited"), "AWS_PROFILE")
                 self.assertIsNone(self.selected())
 
-    def test_aws_context_rejects_raw_credentials_without_printing_them(self):
-        for key in AWS_KEYS:
+    def test_aws_context_rejects_profile_overrides_without_printing_them(self):
+        for key in AWS_PROFILE_OVERRIDES:
             with self.subTest(key):
                 self.context("aws.dev", AWS_DEV + f"{key}=file-secret\n")
                 result = self.run_tool("use", "aws.dev")
@@ -246,12 +249,15 @@ class ContextTests(unittest.TestCase):
         self.assertIn("nothing to check", result.stderr)
 
     @unittest.skipUnless(shutil.which("just"), "just is not installed")
-    def test_aws_recipes_reject_inherited_keys_only_with_an_aws_context(self):
+    def test_aws_recipes_reject_profile_overrides_only_with_an_aws_context(self):
         result = self.just("preflight", "dev/aws/network/core", AWS_ACCESS_KEY_ID="shell-secret")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.just("preflight", "dev/aws/network/core", AWS_WEB_IDENTITY_TOKEN_FILE="/token",
+                           AWS_ROLE_ARN="arn:aws:iam::111111111111:role/ci")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.context("aws.dev", AWS_DEV)
         self.assertEqual(self.just("use", "aws.dev", AWS_PROFILE="old").returncode, 0)
-        for key in AWS_KEYS:
+        for key in AWS_PROFILE_OVERRIDES:
             with self.subTest(key):
                 result = self.just("plan", "network", "core", **{key: "shell-secret"})
                 self.assertNotEqual(result.returncode, 0)

@@ -17,8 +17,11 @@ from preflight import preflight
 
 ROOT = Path(__file__).resolve().parents[1]
 KEYS = ("DEPLOY_ENV", "DEPLOY_CLOUD")
-AWS_KEYS = ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
-            "AWS_ACCESS_KEY", "AWS_SECRET_KEY", "AWS_SECURITY_TOKEN")
+AWS_PROFILE_OVERRIDES = (
+    "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
+    "AWS_ACCESS_KEY", "AWS_SECRET_KEY", "AWS_SECURITY_TOKEN",
+    "AWS_WEB_IDENTITY_TOKEN_FILE", "AWS_ROLE_ARN",
+)
 NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 # just expands variables, escapes, and inline comments; this reader does not, so it refuses them.
 NOT_PLAIN = re.compile(r"[$\\]|\s#")
@@ -56,7 +59,7 @@ def read(path):
     if values["DEPLOY_CLOUD"] == "aws":
         if not values.get("AWS_PROFILE", "").strip():
             raise ContextError(f"{path.name} needs a nonblank AWS_PROFILE")
-        for key in AWS_KEYS:
+        for key in AWS_PROFILE_OVERRIDES:
             if key in values:
                 raise ContextError(f"remove {key} from {path.name} and use AWS_PROFILE")
             if os.environ.get(key):

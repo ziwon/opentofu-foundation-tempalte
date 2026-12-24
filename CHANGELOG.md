@@ -46,7 +46,7 @@ First release of the template.
   cloud CLI variables. Root recipes then take `<group> <stack>` or the full path.
   Before `tofu` runs, `tools/context.py` prints the stack, root, backend, state key,
   and data directory. The recipes that use credentials run the preflight first.
-  AWS contexts require `AWS_PROFILE` and reject exported access keys or tokens.
+  AWS contexts require `AWS_PROFILE` and reject exported keys, tokens, and web identity settings.
   `just apply` requires the full path in `prod`, `org`, and `identity`.
 - `modules/aws/github-actions-oidc` creates or looks up the account's GitHub Actions
   OIDC provider and IAM roles that trust exact `sub` claims and the

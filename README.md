@@ -160,7 +160,7 @@ Context
 ```
 
 Each root sets the target account, region, and state bucket. AWS contexts require
-`AWS_PROFILE`. Clear exported AWS keys and session tokens before switching profiles.
+`AWS_PROFILE`. Clear exported keys, session tokens, and web identity settings first.
 The AWS examples cover `dev`, `stage`, `prod`, `org`, and `identity`.
 
 Terminals in one checkout share the selected context. For `prod`, `org`, and `identity`,

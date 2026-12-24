@@ -23,15 +23,17 @@ recipes take `<group> <stack>` and fill in the environment and cloud. Run
 `tofu` commands. Context files are ignored by Git.
 
 Keep AWS credentials out of the context file. Before you select or use an AWS
-context, clear any exported keys or tokens that could override the profile.
+context, clear exported keys, session tokens, and web identity settings that can
+[override profile credentials](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-envvars.html).
 
 ```sh
 unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
 unset AWS_ACCESS_KEY AWS_SECRET_KEY AWS_SECURITY_TOKEN
+unset AWS_WEB_IDENTITY_TOKEN_FILE AWS_ROLE_ARN
 ```
 
-If you use temporary credentials without a profile, run a full path such as
-`just plan dev/aws/network/core` with no context selected.
+For temporary credentials or OIDC automation without a profile, run a full path
+such as `just plan dev/aws/network/core` with no context selected.
 
 A context does not hold account IDs, expected regions, or state buckets. Those stay in
 each root's `terraform.tfvars.json` and `backend.tf`, so a context cannot point a root
