@@ -282,8 +282,11 @@ class ContextTests(unittest.TestCase):
         for deployment in AWS_DEPLOYMENTS:
             environment, _, group, stack = deployment.split("/")
             with self.subTest(deployment):
-                self.context(environment, AWS_DEV.replace("dev", environment).replace("sandbox", environment))
-                self.assertEqual(self.just("use", environment).returncode, 0)
+                name = f"aws.{environment}"
+                example = (self.repository / f".env.{name}.example").read_text()
+                self.context(name, example.replace("REPLACE_ME_AWS_PROFILE", environment))
+                result = self.just("use", name)
+                self.assertEqual(result.returncode, 0, result.stderr)
                 result = self.just("plan", group, stack)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(f"{environment} -chdir=live/{deployment} plan", result.stdout)

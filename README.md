@@ -130,7 +130,7 @@ state key that matches its address. See [architecture](docs/architecture.md),
 3. Create state storage with [bootstrap](docs/bootstrap.md), or use storage you already manage.
 4. Replace the storage placeholders in `backend.tf`. Keep its explicit key or prefix.
 5. Log in through your cloud's identity mechanism. See [cloud setup](docs/cloud-setup.md).
-6. Copy the context example for the cloud, set its CLI credentials, and select it.
+6. Copy the context example for your environment, set the CLI profile, and select it.
 7. Review a saved plan, then apply it through your approved process.
 
 ```sh
@@ -159,9 +159,13 @@ Context
   Identity    : matches AWS account 111111111111, AWS region us-east-1 as arn:aws:iam::111111111111:user/operator
 ```
 
-The account, region, and state bucket come from the root's files, not the context.
-Recipes also accept the full `dev/aws/network/core` path. Run `just --list` for every
-recipe, and see [operations](docs/operations.md#select-a-context).
+Each root sets the target account, region, and state bucket. AWS contexts require
+`AWS_PROFILE`. Clear exported AWS keys and session tokens before switching profiles.
+The AWS examples cover `dev`, `stage`, `prod`, `org`, and `identity`.
+
+Terminals in one checkout share the selected context. For `prod`, `org`, and `identity`,
+`just apply` requires the full path, for example `just apply prod/aws/network/core`.
+Run `just --list` for every recipe, and see [operations](docs/operations.md#select-a-context).
 
 ### Without just
 

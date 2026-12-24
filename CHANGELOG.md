@@ -46,7 +46,8 @@ First release of the template.
   cloud CLI variables. Root recipes then take `<group> <stack>` or the full path.
   Before `tofu` runs, `tools/context.py` prints the stack, root, backend, state key,
   and data directory. The recipes that use credentials run the preflight first.
-  Contexts hold no account IDs or state buckets, which stay in each root.
+  AWS contexts require `AWS_PROFILE` and reject exported access keys or tokens.
+  `just apply` requires the full path in `prod`, `org`, and `identity`.
 - `modules/aws/github-actions-oidc` creates or looks up the account's GitHub Actions
   OIDC provider and IAM roles that trust exact `sub` claims and the
   `sts.amazonaws.com` audience with `StringEquals`. Prefix patterns are an explicit
@@ -63,14 +64,16 @@ First release of the template.
 - `live/org/aws/organization/core` manages an AWS organization with its organizational
   units, one member account per environment, centralized root access, a delegated IAM
   Identity Center administrator, and a guardrail policy. The guardrails deny leaving the
-  organization, the root user, and new IAM users and access keys.
-- `modules/aws/identity-center` turns grants into permission sets, groups, and account
-  assignments. Its stack defines `viewer`, `developer`, `operator`, and `billing` personas.
-  Developers can connect to EC2 instances and use S3 buckets tagged for them, and log in to
-  RDS as `developer`. Operators have `AdministratorAccess`. The `identity` environment grants member account access to groups, and
-  the `org` environment grants management account access to named users.
-- `.env.aws.org.example` and `.env.aws.identity.example` select the two environments.
-  Default Atlantis projects leave both out, and CODEOWNERS covers their paths.
-- `integrations/granted` documents how Granted profiles supply `AWS_PROFILE` for contexts.
-- `modules/aws/s3-bucket` has an opt-in `tag_based_access` input for IAM policies that match
-  bucket tags. The data bucket stack turns it on, and the state bucket leaves it off.
+  organization, the root user, and new IAM users and access keys. Plans reject
+  omissions that would disable policy types or revoke trusted access.
+- The `identity` root checks delegation, member names and IDs, and separation of
+  identity administrators before assigning access. `managed_groups` keeps groups
+  when their last grant is removed. Synced groups can also receive grants.
+- The Identity Center stack defines `viewer`, `developer`, `operator`, and `billing`.
+  General operators get view access in prod. Only `aws-prod-operators` receives
+  the prod administrator grant by default. The `org` root names individual users.
+- AWS context examples cover `stage`, `prod`, `org`, and `identity` alongside `dev`.
+  Default Atlantis projects exclude `org` and `identity`. CODEOWNERS covers their paths.
+  The Granted guide covers organization prefixes and renewing an expired session.
+- AWS `storage/bucket` roots can enable S3 bucket tag authorization with
+  `tag_based_access = true`. Data and state buckets leave it off by default.

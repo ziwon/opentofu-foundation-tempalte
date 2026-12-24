@@ -128,7 +128,7 @@ Stack과 모듈에는 provider나 backend 설정이 없습니다. 각 루트는 
 3. [bootstrap](docs/bootstrap.md)으로 상태 저장소를 만들거나, 이미 관리 중인 저장소를 씁니다.
 4. `backend.tf`의 저장소 자리표시자를 바꿉니다. 명시된 key나 prefix는 유지합니다.
 5. 클라우드의 ID 방식으로 로그인합니다. [클라우드 설정](docs/cloud-setup.md)을 참고하세요.
-6. 클라우드에 맞는 컨텍스트 예시를 복사하고, CLI 자격 증명을 설정한 뒤 선택합니다.
+6. 환경에 맞는 컨텍스트 예시를 복사하고 CLI 프로필을 설정한 뒤 선택합니다.
 7. 저장된 plan을 검토한 뒤 승인된 절차로 적용합니다.
 
 ```sh
@@ -157,9 +157,13 @@ Context
   Identity    : matches AWS account 111111111111, AWS region us-east-1 as arn:aws:iam::111111111111:user/operator
 ```
 
-계정, 리전, 상태 버킷은 컨텍스트가 아니라 루트의 파일에서 옵니다. 레시피는
-`dev/aws/network/core` 같은 전체 경로도 받습니다. 전체 레시피는 `just --list`로 볼 수
-있고, 자세한 내용은 [운영](docs/operations.md#select-a-context)을 참고하세요.
+대상 계정, 리전, 상태 버킷은 각 루트에서 정합니다. AWS 컨텍스트에는 `AWS_PROFILE`이
+필수입니다. 프로필을 바꾸기 전에 셸의 AWS 키와 세션 토큰 환경 변수를 해제하세요.
+AWS 예시는 `dev`, `stage`, `prod`, `org`, `identity` 환경별로 제공합니다.
+
+같은 체크아웃을 쓰는 터미널은 선택한 컨텍스트를 공유합니다. `prod`, `org`, `identity`에서는
+`just apply prod/aws/network/core`처럼 전체 경로를 지정해야 합니다. 전체 레시피는
+`just --list`로 볼 수 있습니다. 자세한 내용은 [운영](docs/operations.md#select-a-context)을 참고하세요.
 
 ### just 없이 실행하기
 
