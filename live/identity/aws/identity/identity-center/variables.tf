@@ -56,9 +56,9 @@ variable "account_names" {
   }
 }
 
-variable "create_groups" {
-  description = "Create the groups that grants name. Set false when an identity provider syncs them through SCIM."
-  type        = bool
+variable "managed_groups" {
+  description = "Group names to create and keep independently of grants. Other granted groups must already exist."
+  type        = set(string)
   nullable    = false
 }
 

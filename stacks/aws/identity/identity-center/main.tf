@@ -1,7 +1,7 @@
 module "identity_center" {
-  source        = "../../../../modules/aws/identity-center"
-  accounts      = var.accounts
-  create_groups = var.create_groups
+  source         = "../../../../modules/aws/identity-center"
+  accounts       = var.accounts
+  managed_groups = var.managed_groups
   permission_sets = {
     for key, persona in local.personas : key => {
       name                = "${var.permission_set_prefix}${title(key)}"

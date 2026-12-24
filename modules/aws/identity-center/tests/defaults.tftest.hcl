@@ -1,5 +1,6 @@
 variables {
-  accounts = { dev = "111111111111", prod = "222222222222" }
+  managed_groups = ["aws-viewers"]
+  accounts       = { dev = "111111111111", prod = "222222222222" }
   permission_sets = {
     viewer = {
       name                = "Viewer"
@@ -49,11 +50,22 @@ run "grants_become_assignments" {
   }
   assert {
     condition     = keys(aws_identitystore_group.this) == ["aws-viewers"] && length(data.aws_identitystore_group.this) == 0
-    error_message = "The module must create the granted groups by default."
+    error_message = "The module must create the groups listed in managed_groups."
   }
   assert {
     condition     = length(output.assignments) == 3 && contains(output.assignments, { type = "USER", principal = "alex@example.com", permission_set = "Operator", account = "dev" })
     error_message = "The assignments output must list who can do what, and where."
+  }
+}
+
+run "removing_all_grants_keeps_managed_groups" {
+  command = plan
+  variables {
+    grants = []
+  }
+  assert {
+    condition     = keys(aws_identitystore_group.this) == ["aws-viewers"] && length(aws_ssoadmin_account_assignment.this) == 0
+    error_message = "Revoking the last account assignment must keep the group and its membership."
   }
 }
 
@@ -72,11 +84,29 @@ run "permission_set_policies" {
 run "synced_groups_are_looked_up" {
   command = plan
   variables {
-    create_groups = false
+    managed_groups = []
   }
   assert {
     condition     = length(aws_identitystore_group.this) == 0 && aws_ssoadmin_account_assignment.this["viewer dev group aws-viewers"].principal_id == "bbbbbbbb-0000-0000-0000-000000000000"
     error_message = "With SCIM, grants must use the identity provider's groups and create none."
+  }
+}
+
+run "synced_and_managed_groups_can_coexist" {
+  command = plan
+  variables {
+    grants = [
+      { permission_set = "viewer", group = "aws-viewers", accounts = ["dev"] },
+      { permission_set = "operator", group = "synced-operators", accounts = ["prod"] },
+    ]
+  }
+  assert {
+    condition = (
+      keys(aws_identitystore_group.this) == ["aws-viewers"] &&
+      keys(data.aws_identitystore_group.this) == ["synced-operators"] &&
+      aws_ssoadmin_account_assignment.this["operator prod group synced-operators"].principal_id == "bbbbbbbb-0000-0000-0000-000000000000"
+    )
+    error_message = "Look up the synced group and give its ID to the production assignment."
   }
 }
 

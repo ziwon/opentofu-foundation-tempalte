@@ -10,7 +10,7 @@ data "aws_ssoadmin_instances" "this" {
 locals {
   instance_arn      = one(data.aws_ssoadmin_instances.this.arns)
   identity_store_id = one(data.aws_ssoadmin_instances.this.identity_store_ids)
-  groups            = toset([for grant in var.grants : grant.group if grant.group != null])
+  granted_groups    = toset([for grant in var.grants : grant.group if grant.group != null])
   users             = toset([for grant in var.grants : grant.user if grant.user != null])
   group_ids = merge(
     { for name, group in aws_identitystore_group.this : name => group.group_id },
@@ -28,13 +28,14 @@ locals {
 }
 
 resource "aws_identitystore_group" "this" {
-  for_each          = var.create_groups ? local.groups : toset([])
+  for_each          = var.managed_groups
   identity_store_id = local.identity_store_id
   display_name      = each.key
+  lifecycle { prevent_destroy = true }
 }
 
 data "aws_identitystore_group" "this" {
-  for_each          = var.create_groups ? toset([]) : local.groups
+  for_each          = setsubtract(local.granted_groups, var.managed_groups)
   identity_store_id = local.identity_store_id
   alternate_identifier {
     unique_attribute {

@@ -1,11 +1,14 @@
 variables {
-  context  = { "id" : "starter-fixture-identity", "tags" : { "project" : "starter", "environment" : "identity", "managed_by" : "iac" } }
-  accounts = { dev = "111111111111", prod = "222222222222" }
+  managed_groups = ["aws-viewers", "aws-developers", "aws-operators", "aws-prod-operators"]
+  context        = { "id" : "starter-fixture-identity", "tags" : { "project" : "starter", "environment" : "identity", "managed_by" : "iac" } }
+  accounts       = { dev = "111111111111", prod = "222222222222" }
   grants = [
     { persona = "viewer", group = "aws-viewers", accounts = ["dev"] },
     { persona = "developer", group = "aws-developers", accounts = ["dev"] },
     { persona = "viewer", group = "aws-developers", accounts = ["prod"] },
-    { persona = "operator", group = "aws-operators", accounts = ["dev", "prod"] },
+    { persona = "operator", group = "aws-operators", accounts = ["dev"] },
+    { persona = "viewer", group = "aws-operators", accounts = ["prod"] },
+    { persona = "operator", group = "aws-prod-operators", accounts = ["prod"] },
   ]
 }
 
@@ -32,7 +35,8 @@ run "grants_map_personas_to_accounts" {
       "aws-developers Developer dev",
       "aws-developers Viewer prod",
       "aws-operators Operator dev",
-      "aws-operators Operator prod",
+      "aws-operators Viewer prod",
+      "aws-prod-operators Operator prod",
     ])
     error_message = "Each group must get exactly its granted persona in exactly the listed accounts."
   }
@@ -46,6 +50,7 @@ run "management_account_permission_sets_are_separate" {
   command = plan
   variables {
     permission_set_prefix = "Org"
+    managed_groups        = []
     accounts              = { org = "333333333333" }
     grants                = [{ persona = "billing", user = "alex@example.com", accounts = ["org"] }]
   }

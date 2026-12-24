@@ -24,10 +24,10 @@ data "aws_organizations_organization" "current" {
 }
 
 module "stack" {
-  source        = "../../../../../stacks/aws/identity/identity-center"
-  context       = { id = module.context.id, tags = module.context.tags }
-  accounts      = var.accounts
-  create_groups = var.create_groups
-  grants        = var.grants
-  depends_on    = [data.aws_organizations_organization.current, data.aws_organizations_delegated_administrators.identity]
+  source         = "../../../../../stacks/aws/identity/identity-center"
+  context        = { id = module.context.id, tags = module.context.tags }
+  accounts       = var.accounts
+  managed_groups = var.managed_groups
+  grants         = var.grants
+  depends_on     = [data.aws_organizations_organization.current, data.aws_organizations_delegated_administrators.identity]
 }

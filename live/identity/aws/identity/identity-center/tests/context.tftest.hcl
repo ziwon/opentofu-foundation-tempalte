@@ -80,6 +80,24 @@ run "identity_account_is_isolated" {
   }
 }
 
+run "production_operators_are_separate" {
+  command = plan
+  assert {
+    condition = toset([
+      for item in output.assignments : "${item.principal} ${item.permission_set} ${item.account}"
+      if item.permission_set == "Operator" || item.principal == "aws-operators"
+      ]) == toset([
+      "aws-operators Operator dev",
+      "aws-operators Operator stage",
+      "aws-operators Operator shared",
+      "aws-operators Viewer prod",
+      "aws-prod-operators Operator prod",
+      "aws-identity-admins Operator identity",
+    ])
+    error_message = "Only the dedicated production and identity groups may administer those accounts."
+  }
+}
+
 run "identity_account_id_must_match" {
   command = plan
   variables {
