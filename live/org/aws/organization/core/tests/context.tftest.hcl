@@ -1,4 +1,10 @@
 mock_provider "aws" {
+  mock_data "aws_organizations_organization" {
+    defaults = {
+      enabled_policy_types          = ["SERVICE_CONTROL_POLICY"]
+      aws_service_access_principals = ["sso.amazonaws.com"]
+    }
+  }
   mock_resource "aws_organizations_organization" {
     defaults = { roots = [{ id = "r-0000", arn = "arn:aws:organizations::000000000000:root/o-fixture/r-0000", name = "Root", policy_types = [] }] }
   }
@@ -33,6 +39,21 @@ run "additional_tags_keep_identity" {
   assert {
     condition     = module.context.id == "${var.namespace}-${var.name}-${var.environment}" && module.context.tags.owner == "platform" && module.context.tags.cost_center == "research"
     error_message = "Additional tags must be passed through without renaming resources."
+  }
+}
+
+run "retain_existing_organization_settings" {
+  command = plan
+  override_data {
+    target = module.stack.module.organization.data.aws_organizations_organization.current
+    values = {
+      enabled_policy_types          = ["SERVICE_CONTROL_POLICY", "TAG_POLICY"]
+      aws_service_access_principals = ["sso.amazonaws.com", "guardduty.amazonaws.com"]
+    }
+  }
+  variables {
+    additional_policy_types   = ["TAG_POLICY"]
+    service_access_principals = ["guardduty.amazonaws.com"]
   }
 }
 

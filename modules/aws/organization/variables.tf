@@ -41,6 +41,13 @@ variable "delegated_administrators" {
   }
 }
 
+variable "additional_policy_types" {
+  description = "AWS Organizations policy types to keep or enable in addition to SERVICE_CONTROL_POLICY."
+  type        = set(string)
+  default     = []
+  nullable    = false
+}
+
 variable "service_access_principals" {
   description = "Further AWS services with trusted access to the organization. IAM and every delegated service are always included."
   type        = set(string)

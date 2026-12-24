@@ -9,6 +9,12 @@ variables {
 }
 
 mock_provider "aws" {
+  mock_data "aws_organizations_organization" {
+    defaults = {
+      enabled_policy_types          = ["SERVICE_CONTROL_POLICY"]
+      aws_service_access_principals = ["sso.amazonaws.com"]
+    }
+  }
   mock_resource "aws_organizations_organization" {
     defaults = { roots = [{ id = "r-0000", arn = "arn:aws:organizations::000000000000:root/o-fixture/r-0000", name = "Root", policy_types = [] }] }
   }

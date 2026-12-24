@@ -1,4 +1,11 @@
+data "aws_organizations_organization" "current" {}
+
 locals {
+  enabled_policy_types      = setunion(["SERVICE_CONTROL_POLICY"], var.additional_policy_types)
+  service_access_principals = setunion(var.service_access_principals, keys(var.delegated_administrators), ["iam.amazonaws.com"])
+  missing_policy_types      = setsubtract(data.aws_organizations_organization.current.enabled_policy_types, local.enabled_policy_types)
+  missing_principals        = setsubtract(data.aws_organizations_organization.current.aws_service_access_principals, local.service_access_principals)
+
   parent_units = toset([for path in var.organizational_units : path if !strcontains(path, "/")])
   nested_units = setsubtract(var.organizational_units, local.parent_units)
   unit_ids = merge(
@@ -9,9 +16,19 @@ locals {
 
 resource "aws_organizations_organization" "this" {
   feature_set                   = "ALL"
-  enabled_policy_types          = ["SERVICE_CONTROL_POLICY"]
-  aws_service_access_principals = setunion(var.service_access_principals, keys(var.delegated_administrators), ["iam.amazonaws.com"])
-  lifecycle { prevent_destroy = true }
+  enabled_policy_types          = local.enabled_policy_types
+  aws_service_access_principals = local.service_access_principals
+  lifecycle {
+    prevent_destroy = true
+    precondition {
+      condition     = length(local.missing_policy_types) == 0
+      error_message = "Add ${join(", ", local.missing_policy_types)} to additional_policy_types to keep these policy types enabled."
+    }
+    precondition {
+      condition     = length(local.missing_principals) == 0
+      error_message = "Add ${join(", ", local.missing_principals)} to service_access_principals to preserve trusted access."
+    }
+  }
 }
 
 # Member accounts get no root credentials. The management account performs the few

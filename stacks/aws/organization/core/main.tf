@@ -2,6 +2,7 @@ module "organization" {
   source                    = "../../../../modules/aws/organization"
   organizational_units      = var.organizational_units
   accounts                  = var.accounts
+  additional_policy_types   = var.additional_policy_types
   service_access_principals = var.service_access_principals
   delegated_administrators  = { "sso.amazonaws.com" = var.identity_center_account }
   service_control_policies = {

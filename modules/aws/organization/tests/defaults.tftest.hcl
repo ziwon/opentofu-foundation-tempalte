@@ -16,6 +16,12 @@ variables {
 }
 
 mock_provider "aws" {
+  mock_data "aws_organizations_organization" {
+    defaults = {
+      enabled_policy_types          = ["SERVICE_CONTROL_POLICY"]
+      aws_service_access_principals = ["sso.amazonaws.com"]
+    }
+  }
   mock_resource "aws_organizations_organization" {
     defaults = { roots = [{ id = "r-0000", arn = "arn:aws:organizations::000000000000:root/o-fixture/r-0000", name = "Root", policy_types = [] }] }
   }
@@ -51,6 +57,59 @@ run "organization_features" {
     condition     = aws_iam_organizations_features.root_access.enabled_features == toset(["RootCredentialsManagement", "RootSessions"])
     error_message = "Root access to member accounts must be centralized."
   }
+}
+
+run "retain_and_add_organization_features" {
+  command = plan
+  override_data {
+    target = data.aws_organizations_organization.current
+    values = {
+      enabled_policy_types          = ["SERVICE_CONTROL_POLICY", "TAG_POLICY"]
+      aws_service_access_principals = ["iam.amazonaws.com", "sso.amazonaws.com", "guardduty.amazonaws.com"]
+    }
+  }
+  variables {
+    additional_policy_types   = ["TAG_POLICY", "BACKUP_POLICY"]
+    service_access_principals = ["guardduty.amazonaws.com", "backup.amazonaws.com"]
+  }
+  assert {
+    condition     = aws_organizations_organization.this.enabled_policy_types == toset(["SERVICE_CONTROL_POLICY", "TAG_POLICY", "BACKUP_POLICY"])
+    error_message = "The plan must keep service control and tag policies and enable backup policies."
+  }
+  assert {
+    condition     = aws_organizations_organization.this.aws_service_access_principals == toset(["iam.amazonaws.com", "sso.amazonaws.com", "guardduty.amazonaws.com", "backup.amazonaws.com"])
+    error_message = "The plan must keep IAM, IAM Identity Center, and GuardDuty access and add AWS Backup."
+  }
+}
+
+run "omitted_policy_type" {
+  command = plan
+  variables {
+    additional_policy_types = ["BACKUP_POLICY"]
+  }
+  override_data {
+    target = data.aws_organizations_organization.current
+    values = {
+      enabled_policy_types          = ["SERVICE_CONTROL_POLICY", "TAG_POLICY"]
+      aws_service_access_principals = ["sso.amazonaws.com"]
+    }
+  }
+  expect_failures = [aws_organizations_organization.this]
+}
+
+run "omitted_trusted_service" {
+  command = plan
+  variables {
+    service_access_principals = ["backup.amazonaws.com"]
+  }
+  override_data {
+    target = data.aws_organizations_organization.current
+    values = {
+      enabled_policy_types          = ["SERVICE_CONTROL_POLICY"]
+      aws_service_access_principals = ["sso.amazonaws.com", "guardduty.amazonaws.com"]
+    }
+  }
+  expect_failures = [aws_organizations_organization.this]
 }
 
 run "accounts_and_units" {
