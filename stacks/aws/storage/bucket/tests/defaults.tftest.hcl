@@ -14,4 +14,8 @@ run "private_versioned_storage" {
     condition     = module.bucket.kms_key_arn == module.key.arn
     error_message = "The bucket must encrypt objects with this stack's own customer-managed key."
   }
+  assert {
+    condition     = module.bucket.tag_based_access
+    error_message = "Data buckets must honor the access tag that opens them to developers."
+  }
 }

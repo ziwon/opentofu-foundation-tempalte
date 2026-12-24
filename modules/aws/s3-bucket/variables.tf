@@ -12,3 +12,10 @@ variable "kms_key_arn" {
   description = "Customer-managed KMS key ARN for default object encryption."
   type        = string
 }
+
+variable "tag_based_access" {
+  description = "Let IAM policies grant access by the bucket's tags."
+  type        = bool
+  default     = false
+  nullable    = false
+}

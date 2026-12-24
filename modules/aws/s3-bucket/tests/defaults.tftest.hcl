@@ -35,6 +35,21 @@ run "private_versioned_bucket" {
     condition     = output.id == aws_s3_bucket.this.id
     error_message = "The module must expose the bucket ID."
   }
+  assert {
+    condition     = length(aws_s3_bucket_abac.this) == 0 && !output.tag_based_access
+    error_message = "A bucket's tags must not grant access unless the caller asks for it."
+  }
+}
+
+run "tag_based_access_is_opt_in" {
+  command = plan
+  variables {
+    tag_based_access = true
+  }
+  assert {
+    condition     = one(one(aws_s3_bucket_abac.this).abac_status).status == "Enabled" && output.tag_based_access
+    error_message = "IAM policies can match bucket tags only when attribute-based access control is on."
+  }
 }
 
 run "longest_bucket_name" {
