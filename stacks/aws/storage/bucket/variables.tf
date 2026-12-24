@@ -15,3 +15,10 @@ variable "aws_account_id" {
     error_message = "An AWS account ID contains 12 digits."
   }
 }
+
+variable "tag_based_access" {
+  description = "Let IAM policies grant access by the bucket's tags."
+  type        = bool
+  default     = false
+  nullable    = false
+}

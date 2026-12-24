@@ -8,5 +8,5 @@ module "bucket" {
   name             = var.context.id
   aws_account_id   = var.aws_account_id
   kms_key_arn      = module.key.arn
-  tag_based_access = true
+  tag_based_access = var.tag_based_access
 }
