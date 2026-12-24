@@ -12,8 +12,11 @@ import unittest
 from test_preflight import CONFIGURED, FAKE_CLI, aws
 
 ROOT = Path(__file__).resolve().parents[1]
-DEPLOYMENTS = ("dev/aws/network/core", "prod/aws/network/core", "dev/gcp/network/core",
-               "dev/local/foundation/catalog")
+AWS_DEPLOYMENTS = ("dev/aws/network/core", "stage/aws/network/core", "prod/aws/network/core",
+                   "org/aws/identity/identity-center", "identity/aws/identity/identity-center")
+DEPLOYMENTS = (*AWS_DEPLOYMENTS, "dev/gcp/network/core", "dev/local/foundation/catalog")
+AWS_KEYS = ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
+            "AWS_ACCESS_KEY", "AWS_SECRET_KEY", "AWS_SECURITY_TOKEN")
 AWS_DEV = "DEPLOY_ENV=dev\nDEPLOY_CLOUD=aws\nAWS_PROFILE=sandbox\nAWS_REGION=us-east-1\n"
 LOCAL_DEV = "DEPLOY_ENV=dev\nDEPLOY_CLOUD=local\n"
 
@@ -38,6 +41,12 @@ class ContextTests(unittest.TestCase):
                 (target / name).write_text(re.sub(r"REPLACE_ME_\w+", "configuredstate", text))
         self.bin = self.temporary / "bin"
         self.bin.mkdir()
+        (self.bin / "sh").symlink_to("/bin/sh")
+        (self.bin / "python3").symlink_to(sys.executable)
+        self.fake(aws())
+        tofu = self.bin / "tofu"
+        tofu.write_text('#!/bin/sh\necho "$AWS_PROFILE" "$@"\n')
+        tofu.chmod(0o755)
 
     def context(self, name, text):
         (self.repository / f".env.{name}").write_text(text)
@@ -55,6 +64,10 @@ class ContextTests(unittest.TestCase):
                                      "PREFLIGHT_TIMEOUT_SECONDS": "2", **environment})
         self.assertNotIn("Traceback", result.stderr)
         return result
+
+    def just(self, *args, **environment):
+        return subprocess.run([shutil.which("just"), *args], cwd=self.repository, capture_output=True, text=True,
+                              env={"PATH": str(self.bin), "HOME": str(self.temporary), **environment})
 
     def assertFails(self, result, *fragments):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
@@ -98,6 +111,32 @@ class ContextTests(unittest.TestCase):
         shutil.copy(self.repository / ".env.aws.dev.example", self.repository / ".env.aws.dev")
         self.assertFails(self.run_tool("use", "aws.dev"), "placeholder", "AWS_PROFILE")
         self.assertIsNone(self.selected())
+
+    def test_aws_context_requires_a_profile_even_when_the_shell_sets_one(self):
+        for setting in ("", "AWS_PROFILE=", 'AWS_PROFILE="  "'):
+            with self.subTest(setting):
+                self.context("aws.dev", AWS_DEV.replace("AWS_PROFILE=sandbox", setting))
+                self.assertFails(self.run_tool("use", "aws.dev", AWS_PROFILE="inherited"), "AWS_PROFILE")
+                self.assertIsNone(self.selected())
+
+    def test_aws_context_rejects_raw_credentials_without_printing_them(self):
+        for key in AWS_KEYS:
+            with self.subTest(key):
+                self.context("aws.dev", AWS_DEV + f"{key}=file-secret\n")
+                result = self.run_tool("use", "aws.dev")
+                self.assertFails(result, key)
+                self.assertNotIn("file-secret", result.stderr)
+                self.assertIsNone(self.selected())
+
+    def test_switching_to_aws_with_exported_keys_keeps_the_previous_context(self):
+        self.context("local.dev", LOCAL_DEV)
+        self.context("aws.dev", AWS_DEV)
+        self.run_tool("use", "local.dev")
+        result = self.run_tool("use", "aws.dev", AWS_ACCESS_KEY_ID="shell-key", AWS_SECRET_ACCESS_KEY="shell-secret")
+        self.assertFails(result, "AWS_ACCESS_KEY_ID")
+        self.assertNotIn("shell-key", result.stderr)
+        self.assertNotIn("shell-secret", result.stderr)
+        self.assertEqual(self.selected(), ".env.local.dev")
 
     def test_use_rejects_values_just_would_read_differently(self):
         for value in ("sandbox # mine", "$HOME/.aws", 'sand\\"box'):
@@ -176,13 +215,16 @@ class ContextTests(unittest.TestCase):
         self.context("aws.dev", AWS_DEV)
         self.run_tool("use", "aws.dev")
         self.assertFails(self.run_tool("root", "network", "core", AWS_PROFILE="production",
-                                       AWS_REGION="us-east-1"), "AWS_PROFILE", "production", "sandbox", "direnv")
+                                       AWS_REGION="us-east-1"), "AWS_PROFILE", "direnv")
+        self.context("aws.dev", AWS_DEV + "OTHER_TOKEN=file-secret\n")
+        result = self.run_tool("root", "network", "core", OTHER_TOKEN="shell-secret")
+        self.assertFails(result, "OTHER_TOKEN")
+        self.assertNotIn("secret", result.stderr)
 
     def test_check_adds_the_active_identity_and_fails_on_a_mismatch(self):
         self.context("aws.dev", AWS_DEV)
         self.run_tool("use", "aws.dev")
         environment = {"AWS_PROFILE": "sandbox", "AWS_REGION": "us-east-1"}
-        self.fake(aws())
         result = self.run_tool("root", "--check", "network", "core", **environment)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "live/dev/aws/network/core\n")
@@ -192,20 +234,67 @@ class ContextTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("just"), "just is not installed")
     def test_recipes_take_group_and_stack_from_the_context(self):
-        def just(*args):
-            return subprocess.run(["just", *args], cwd=self.repository, capture_output=True, text=True,
-                                  env={"PATH": os.environ["PATH"], "HOME": str(self.temporary)})
-
-        result = just("init", "foundation", "catalog")
+        result = self.just("init", "foundation", "catalog")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("just use", result.stderr)
-        self.assertFalse((self.repository / "live/dev/local/foundation/catalog/.terraform").exists())
+        self.assertEqual(result.stdout, "")
         self.context("local.dev", LOCAL_DEV)
-        self.assertEqual(just("use", "local.dev").returncode, 0)
-        result = just("preflight", "foundation", "catalog")
+        self.assertEqual(self.just("use", "local.dev").returncode, 0)
+        result = self.just("preflight", "foundation", "catalog")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("live/dev/local/foundation/catalog", result.stderr)
         self.assertIn("nothing to check", result.stderr)
+
+    @unittest.skipUnless(shutil.which("just"), "just is not installed")
+    def test_aws_recipes_reject_inherited_keys_only_with_an_aws_context(self):
+        result = self.just("preflight", "dev/aws/network/core", AWS_ACCESS_KEY_ID="shell-secret")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.context("aws.dev", AWS_DEV)
+        self.assertEqual(self.just("use", "aws.dev", AWS_PROFILE="old").returncode, 0)
+        for key in AWS_KEYS:
+            with self.subTest(key):
+                result = self.just("plan", "network", "core", **{key: "shell-secret"})
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(key, result.stderr)
+                self.assertNotIn("shell-secret", result.stderr)
+                self.assertEqual(result.stdout, "")
+        self.context("local.dev", LOCAL_DEV)
+        self.assertEqual(self.just("use", "local.dev", AWS_ACCESS_KEY_ID="shell-secret").returncode, 0)
+        result = self.just("preflight", "foundation", "catalog", AWS_ACCESS_KEY_ID="shell-secret")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    @unittest.skipUnless(shutil.which("just"), "just is not installed")
+    def test_full_apply_still_checks_context_and_account(self):
+        self.context("aws.prod", AWS_DEV.replace("dev", "prod"))
+        self.assertEqual(self.just("use", "aws.prod").returncode, 0)
+        result = self.just("apply", "dev/aws/network/core")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(".env.aws.prod", result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.fake(aws(account="222222222222"))
+        result = self.just("apply", "prod/aws/network/core")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("222222222222", result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    @unittest.skipUnless(shutil.which("just"), "just is not installed")
+    def test_apply_requires_explicit_prod_org_and_identity_targets(self):
+        for deployment in AWS_DEPLOYMENTS:
+            environment, _, group, stack = deployment.split("/")
+            with self.subTest(deployment):
+                self.context(environment, AWS_DEV.replace("dev", environment).replace("sandbox", environment))
+                self.assertEqual(self.just("use", environment).returncode, 0)
+                result = self.just("plan", group, stack)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"{environment} -chdir=live/{deployment} plan", result.stdout)
+                result = self.just("apply", group, stack)
+                if environment in ("prod", "org", "identity"):
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(f"just apply {deployment}", result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    result = self.just("apply", deployment)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, f"{environment} -chdir=live/{deployment} apply plan.tfplan\n")
 
 
 if __name__ == "__main__":
