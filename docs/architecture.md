@@ -30,7 +30,7 @@ The repository has three layers.
   through `module "stack"`.
 - `stacks/<cloud>/<group>/<stack>` holds purpose-specific compositions. A stack
   declares the resources for one kind of deployment and may call core modules as
-  nested modules. The 33 roots call 11 stacks.
+  nested modules. The 38 roots call 13 stacks.
 - `modules/` holds reusable core building blocks and the shared `modules/context`
   naming convention.
 
@@ -106,6 +106,11 @@ interfaces between deployments rather than broad access to another deployment's 
 Environment paths and state prefixes do not create IAM isolation. Use separate
 accounts, subscriptions, projects, storage, and identities for separate trust boundaries.
 Explicit environment names such as `prod-eu` and `prod-us` can represent multiple targets.
+
+On AWS, the `org` and `identity` environments hold the account structure and access that
+the workload environments depend on. Each targets its own account.
+[AWS organization and access](aws-organization.md) explains the split and why there is no
+`global` environment.
 
 Optional Python tools discover roots for CI, generate Atlantis examples, and inspect
 scanner reports. They do not select or drive ordinary deployment operations.

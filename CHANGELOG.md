@@ -4,8 +4,8 @@
 
 First release of the template.
 
-- 33 native OpenTofu roots under `live/<environment>/<cloud>/<group>/<stack>` for
-  dev, stage, and prod. They cover AWS, Azure, and GCP network, storage, and
+- 38 native OpenTofu roots under `live/<environment>/<cloud>/<group>/<stack>`, 33 of them
+  for dev, stage, and prod. They cover AWS, Azure, and GCP network, storage, and
   state-bootstrap examples, AWS GitHub Actions OIDC roles, and a cloud-free local
   catalog. Each root owns its
   backend, provider configuration, inputs, outputs, and lock file, and runs with
@@ -60,3 +60,17 @@ First release of the template.
   inputs create no audit role. `integrations/prowler` pins Prowler 5.48.0 in
   `mise.toml` and has a GitHub Actions workflow example that scans an account and
   uploads reports with 7-day retention. Its findings are advisory.
+- `live/org/aws/organization/core` manages an AWS organization with its organizational
+  units, one member account per environment, centralized root access, a delegated IAM
+  Identity Center administrator, and a guardrail policy. The guardrails deny leaving the
+  organization, the root user, and new IAM users and access keys.
+- `modules/aws/identity-center` turns grants into permission sets, groups, and account
+  assignments. Its stack defines `viewer`, `developer`, `operator`, and `billing` personas.
+  Developers can connect to EC2 instances and use S3 buckets tagged for them, and log in to
+  RDS as `developer`. Operators have `AdministratorAccess`. The `identity` environment grants member account access to groups, and
+  the `org` environment grants management account access to named users.
+- `.env.aws.org.example` and `.env.aws.identity.example` select the two environments.
+  Default Atlantis projects leave both out, and CODEOWNERS covers their paths.
+- `integrations/granted` documents how Granted profiles supply `AWS_PROFILE` for contexts.
+- `modules/aws/s3-bucket` has an opt-in `tag_based_access` input for IAM policies that match
+  bucket tags. The data bucket stack turns it on, and the state bucket leaves it off.

@@ -81,7 +81,7 @@ Test resource behavior within the stack and deployment behavior from the
 root. Keep assertions meaningful for encryption, private networking, retention,
 identity, names, and tags. A root cannot directly inspect a child module's private
 resources. Use a stack test or an intentional output for that assertion.
-`tools/check.py` runs each stack's tests with the provider lock of its dev root.
+`tools/check.py` runs each stack's tests with the provider lock of a root that calls it.
 
 ## Add a core module
 

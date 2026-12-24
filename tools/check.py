@@ -45,7 +45,7 @@ def main():
         for directory in sorted(stack_directories(ROOT)):
             stack = directory.relative_to(ROOT / "stacks")
             shutil.copytree(directory, tree / "stacks" / stack, ignore=ignore)
-            units.append((Path("stacks") / stack, ROOT / "live/dev" / stack / LOCK))
+            units.append((Path("stacks") / stack, next(iter(sorted((ROOT / "live").glob(f"*/{stack}/{LOCK}"))), None)))
         for tests in sorted((ROOT / "modules").rglob("tests")):
             module = tests.parent.relative_to(ROOT)
             if tests.is_dir() and ".terraform" not in module.parts:

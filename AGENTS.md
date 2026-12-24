@@ -18,6 +18,8 @@
   state-migration tooling for its own refactors.
 - Bootstrap uses independent local state and is excluded from Atlantis workloads.
   Preserve deletion protection and non-secret backend outputs.
+- `live/org` and `live/identity` control access to every AWS account. Keep them out of the
+  default Atlantis projects, and keep management account grants to named users.
 - Cloud tests stay plan-only. Cloud apply, destroy, state migration, and provisioning
   require the user's authorization. Disposable local `terraform_data` fixtures are suitable for routine verification.
 - Do not commit `.infra/`, credentials, state, saved plans, or raw cloud reports.

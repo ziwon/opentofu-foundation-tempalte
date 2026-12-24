@@ -90,8 +90,10 @@ python3 tools/atlantis.py --deployment dev/aws/network/core --output atlantis.ya
 ```
 
 Repeat `--deployment` for more targets. Omitting it selects remote workload roots
-and excludes local and bootstrap roots. Review and commit `atlantis.yaml` in your
-adopted repository. The template leaves the active root file absent.
+and excludes local and bootstrap roots. It also excludes the `org` and `identity`
+environments, because whoever applies them can reach every AWS account and plan-stage code
+is untrusted. Name one with `--deployment` only for a server dedicated to it. Review and
+commit `atlantis.yaml` in your adopted repository. The template leaves the active root file absent.
 
 Request a plan in a PR:
 

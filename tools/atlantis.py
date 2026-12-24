@@ -12,6 +12,10 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = Path("integrations/atlantis/atlantis.yaml.example")
+# Whoever can apply these environments can reach every account, and plan-stage code is untrusted.
+CONTROL_PLANE = {"org", "identity"}
+
+
 def module_directories(directory: Path) -> dict[str, Path]:
     """Ask OpenTofu which module directory each module call in a root loads."""
     with tempfile.TemporaryDirectory(prefix="modules-") as data:
@@ -41,7 +45,8 @@ def configuration(root: Path, names=(), autoplan=False) -> dict:
             if names:
                 raise ValueError("Bootstrap is managed directly with OpenTofu outside Atlantis")
             continue
-        if not names and re.search(r'backend\s+"local"', (directory / "backend.tf").read_text()):
+        if not names and (name.split("/")[0] in CONTROL_PLANE
+                          or re.search(r'backend\s+"local"', (directory / "backend.tf").read_text())):
             continue
         repository = os.path.relpath(root, directory)
         repository_root = Path(os.path.realpath(root))

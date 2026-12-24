@@ -20,6 +20,9 @@ to that backend through its normal authentication mechanism.
 
 ## AWS
 
+To give each environment its own account and manage who can sign in, start with
+[AWS organization and access](aws-organization.md).
+
 1. Create a private S3 state bucket in the intended account/region. Enable
    versioning, default encryption, public-access blocking, and a TLS-only policy.
 2. Grant the operator access to that bucket and deployment prefix. S3 locking

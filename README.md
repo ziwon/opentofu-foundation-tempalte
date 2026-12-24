@@ -83,7 +83,7 @@ tofu apply plan.tfplan
 
 ## What you get
 
-33 deployment roots for dev, stage, and prod.
+38 deployment roots: 33 for dev, stage, and prod, and 5 for an AWS organization.
 
 | Cloud | Network | Storage | Remote state |
 | --- | --- | --- | --- |
@@ -96,6 +96,9 @@ tofu apply plan.tfplan
   deletion protection. See [bootstrap](docs/bootstrap.md).
 - AWS has GitHub Actions OIDC roles, so workflows assume short-lived roles instead
   of storing keys. See [cloud setup](docs/cloud-setup.md#let-github-actions-assume-an-aws-role).
+- AWS has an optional multi-account setup: an organization with one account per
+  environment, guardrails, and IAM Identity Center access for viewers, developers,
+  operators, and billing. See [AWS organization and access](docs/aws-organization.md).
 - The examples create no compute, NAT gateways, or public IPs. Storage, requests,
   keys, versions, and logs can still incur charges.
 
@@ -199,6 +202,7 @@ None of these is required. Ordinary `tofu` commands work without them.
 | --- | --- | --- |
 | [Atlantis](docs/atlantis.md) | Pull request plans and applies with source and saved-plan scans and Code Owner approval | Server config tested locally |
 | [GitHub Actions OIDC](docs/cloud-setup.md#let-github-actions-assume-an-aws-role) | AWS roles that trust exact repository, branch, or environment claims | Not yet run against a live account |
+| [Granted](integrations/granted/README.md) | One CLI profile per AWS account and permission set, for `just use` contexts | Credential hand-off tested locally |
 | [Prowler](integrations/prowler/README.md) | Opt-in read-only audit role and a scheduled account scan workflow | Not yet run against a live account |
 | [Infracost](integrations/infracost/README.md) | `just cost <group> <stack>` prices a saved plan | Needs an API key; not run here |
 | [Preflight](docs/operations.md) | `just preflight <group> <stack>` compares your cloud login with a root | Tested with fake CLIs |
