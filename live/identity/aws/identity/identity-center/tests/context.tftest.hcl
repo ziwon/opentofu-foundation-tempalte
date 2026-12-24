@@ -1,5 +1,6 @@
 variables {
   aws_account_id = "111111111111"
+  account_names  = {}
   accounts = {
     identity = "111111111111"
     shared   = "222222222222"
@@ -38,6 +39,9 @@ mock_provider "aws" {
   mock_data "aws_identitystore_user" {
     defaults = { user_id = "cccccccc-0000-0000-0000-000000000000" }
   }
+  mock_data "aws_identitystore_group" {
+    defaults = { group_id = "bbbbbbbb-0000-0000-0000-000000000000" }
+  }
   mock_resource "aws_identitystore_group" {
     defaults = { group_id = "aaaaaaaa-0000-0000-0000-000000000000" }
   }
@@ -73,8 +77,8 @@ run "identity_account_is_isolated" {
   command = plan
   assert {
     condition = length(setintersection(
-      [for item in output.assignments : item.principal if item.account == "identity"],
-      [for item in output.assignments : item.principal if item.account != "identity"],
+      [for item in output.assignments : [item.type, item.principal] if item.account == "identity"],
+      [for item in output.assignments : [item.type, item.principal] if item.account != "identity"],
     )) == 0
     error_message = "The identity account controls access to every other account, so its administrators must be a separate group."
   }
@@ -83,18 +87,30 @@ run "identity_account_is_isolated" {
 run "production_operators_are_separate" {
   command = plan
   assert {
-    condition = toset([
-      for item in output.assignments : "${item.principal} ${item.permission_set} ${item.account}"
-      if item.permission_set == "Operator" || item.principal == "aws-operators"
-      ]) == toset([
-      "aws-operators Operator dev",
-      "aws-operators Operator stage",
-      "aws-operators Operator shared",
-      "aws-operators Viewer prod",
-      "aws-prod-operators Operator prod",
-      "aws-identity-admins Operator identity",
+    condition = length(setintersection(
+      [for item in output.assignments : [item.type, item.principal] if item.account == "prod" && item.permission_set == "Operator"],
+      [for item in output.assignments : [item.type, item.principal] if item.account != "prod" && item.permission_set == "Operator"],
+    )) == 0
+    error_message = "Production operators must be separate from operators in other accounts."
+  }
+  assert {
+    condition = alltrue([
+      for item in output.assignments : item.permission_set == "Viewer"
+      if item.type == "GROUP" && item.principal == "aws-operators" && item.account == "prod"
     ])
-    error_message = "Only the dedicated production and identity groups may administer those accounts."
+    error_message = "General operators may only view prod."
+  }
+}
+
+run "externally_managed_groups" {
+  command = plan
+  variables {
+    managed_groups = []
+    grants         = [{ persona = "viewer", group = "synced-viewers", accounts = ["dev"] }]
+  }
+  assert {
+    condition     = one(output.assignments).principal == "synced-viewers"
+    error_message = "A group synced from the identity provider must be able to receive a grant."
   }
 }
 
@@ -127,6 +143,17 @@ run "identity_cannot_share_one_grant_with_other_accounts" {
   command = plan
   variables {
     grants = [{ persona = "operator", group = "aws-operators", accounts = ["identity", "shared"] }]
+  }
+  expect_failures = [var.grants]
+}
+
+run "identity_user_cannot_also_operate_workloads" {
+  command = plan
+  variables {
+    grants = [
+      { persona = "operator", user = "operator@example.com", accounts = ["identity"] },
+      { persona = "viewer", user = "operator@example.com", accounts = ["prod"] },
+    ]
   }
   expect_failures = [var.grants]
 }

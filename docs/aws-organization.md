@@ -260,9 +260,10 @@ groups in `grants` by display name. For SCIM, sync the groups from your identity
 provider first. Leave those names out of `managed_groups`, or set it to `[]` if the
 provider owns all groups.
 
-Removing the last grant leaves the group and its members intact. `prevent_destroy`
-blocks a plan that drops or renames a managed group. Plan any ownership transfer
-separately and verify membership before changing grants.
+Removing the last grant leaves the group and its members intact. If a persona has
+no grants left, the stack removes its unused permission set and policy attachments.
+`prevent_destroy` blocks a plan that drops or renames a managed group. Plan any
+ownership transfer separately and verify membership before changing grants.
 
 The template never manages users or group membership, which keeps names and emails out of
 Git. The exception is the short list of management account usernames in `live/org`.
