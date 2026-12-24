@@ -17,9 +17,11 @@ variable "region" {
   description = "Home region of the IAM Identity Center instance."
   type        = string
 }
+
 variable "aws_account_id" {
-  description = "ID of the account that administers IAM Identity Center; the provider rejects credentials for another account."
+  description = "ID of the delegated IAM Identity Center administrator account."
   type        = string
+  nullable    = false
   validation {
     condition     = can(regex("^[0-9]{12}$", var.aws_account_id))
     error_message = "An AWS account ID contains 12 digits."
@@ -37,6 +39,21 @@ variable "accounts" {
   description = "Member account IDs that grants refer to, keyed by a short name. The management account belongs to the org environment."
   type        = map(string)
   nullable    = false
+  validation {
+    condition     = lookup(var.accounts, "identity", null) == var.aws_account_id
+    error_message = "accounts.identity must match the delegated administrator's aws_account_id."
+  }
+}
+
+variable "account_names" {
+  description = "AWS account names for members whose names differ from their keys in accounts."
+  type        = map(string)
+  default     = {}
+  nullable    = false
+  validation {
+    condition     = length(setsubtract(keys(var.account_names), keys(var.accounts))) == 0
+    error_message = "Each account_names key must also appear in accounts."
+  }
 }
 
 variable "create_groups" {
@@ -54,4 +71,11 @@ variable "grants" {
     accounts = set(string)
   }))
   nullable = false
+  validation {
+    condition = length(setintersection(
+      [for grant in var.grants : [grant.group, grant.user] if contains(grant.accounts, "identity")],
+      [for grant in var.grants : [grant.group, grant.user] if length(setsubtract(grant.accounts, ["identity"])) > 0],
+    )) == 0
+    error_message = "A group or user with access to identity cannot also have a grant for another account."
+  }
 }

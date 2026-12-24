@@ -1,4 +1,37 @@
+variables {
+  aws_account_id = "111111111111"
+  accounts = {
+    identity = "111111111111"
+    shared   = "222222222222"
+    dev      = "333333333333"
+    stage    = "444444444444"
+    prod     = "555555555555"
+  }
+}
+
 mock_provider "aws" {
+  mock_data "aws_organizations_delegated_administrators" {
+    defaults = {
+      delegated_administrators = [{
+        id  = "111111111111", name = "identity", status = "ACTIVE"
+        arn = "", email = "", delegation_enabled_date = "", joined_method = "", joined_timestamp = ""
+      }]
+    }
+  }
+  mock_data "aws_organizations_organization" {
+    defaults = {
+      non_master_accounts = [for name, id in {
+        identity = "111111111111"
+        shared   = "222222222222"
+        dev      = "333333333333"
+        stage    = "444444444444"
+        prod     = "555555555555"
+        } : {
+        id  = id, name = name, state = "ACTIVE"
+        arn = "", email = "", joined_method = "", joined_timestamp = "", status = "ACTIVE"
+      }]
+    }
+  }
   mock_data "aws_ssoadmin_instances" {
     defaults = { arns = ["arn:aws:sso:::instance/ssoins-0000000000000000"], identity_store_ids = ["d-0000000000"] }
   }
@@ -44,5 +77,79 @@ run "identity_account_is_isolated" {
       [for item in output.assignments : item.principal if item.account != "identity"],
     )) == 0
     error_message = "The identity account controls access to every other account, so its administrators must be a separate group."
+  }
+}
+
+run "identity_account_id_must_match" {
+  command = plan
+  variables {
+    accounts = {
+      identity = "222222222222"
+      shared   = "111111111111"
+      dev      = "333333333333"
+      stage    = "444444444444"
+      prod     = "555555555555"
+    }
+  }
+  expect_failures = [var.accounts]
+}
+
+run "identity_group_cannot_also_operate_workloads" {
+  command = plan
+  variables {
+    grants = [
+      { persona = "operator", group = "aws-operators", accounts = ["identity"] },
+      { persona = "operator", group = "aws-operators", accounts = ["dev"] },
+    ]
+  }
+  expect_failures = [var.grants]
+}
+
+run "identity_cannot_share_one_grant_with_other_accounts" {
+  command = plan
+  variables {
+    grants = [{ persona = "operator", group = "aws-operators", accounts = ["identity", "shared"] }]
+  }
+  expect_failures = [var.grants]
+}
+
+run "swapped_workload_ids" {
+  command = plan
+  variables {
+    accounts = {
+      identity = "111111111111"
+      shared   = "222222222222"
+      dev      = "555555555555"
+      stage    = "444444444444"
+      prod     = "333333333333"
+    }
+  }
+  expect_failures = [data.aws_organizations_organization.current]
+}
+
+run "missing_identity_center_delegation" {
+  command = plan
+  override_data {
+    target = data.aws_organizations_delegated_administrators.identity
+    values = { delegated_administrators = [] }
+  }
+  expect_failures = [data.aws_organizations_delegated_administrators.identity]
+}
+
+run "member_must_be_in_the_organization" {
+  command = plan
+  override_data {
+    target = data.aws_organizations_organization.current
+    values = { non_master_accounts = [] }
+  }
+  expect_failures = [data.aws_organizations_organization.current]
+}
+
+run "custom_member_name" {
+  command = plan
+  variables {
+    accounts      = { identity = "111111111111", test = "333333333333" }
+    account_names = { test = "dev" }
+    grants        = [{ persona = "viewer", group = "aws-viewers", accounts = ["test"] }]
   }
 }
