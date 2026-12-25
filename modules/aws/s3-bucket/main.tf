@@ -52,3 +52,9 @@ resource "aws_s3_bucket_policy" "tls" {
     }]
   })
 }
+# IAM policies can match the bucket's tags only after this is on.
+resource "aws_s3_bucket_abac" "this" {
+  count  = var.tag_based_access ? 1 : 0
+  bucket = aws_s3_bucket.this.id
+  abac_status { status = "Enabled" }
+}

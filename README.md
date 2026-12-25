@@ -83,7 +83,7 @@ tofu apply plan.tfplan
 
 ## What you get
 
-33 deployment roots for dev, stage, and prod.
+38 deployment roots: 33 for dev, stage, and prod, and 5 for an AWS organization.
 
 | Cloud | Network | Storage | Remote state |
 | --- | --- | --- | --- |
@@ -96,6 +96,9 @@ tofu apply plan.tfplan
   deletion protection. See [bootstrap](docs/bootstrap.md).
 - AWS has GitHub Actions OIDC roles, so workflows assume short-lived roles instead
   of storing keys. See [cloud setup](docs/cloud-setup.md#let-github-actions-assume-an-aws-role).
+- AWS has an optional multi-account setup: an organization with one account per
+  environment, guardrails, and IAM Identity Center access for viewers, developers,
+  operators, and billing. See [AWS organization and access](docs/aws-organization.md).
 - The examples create no compute, NAT gateways, or public IPs. Storage, requests,
   keys, versions, and logs can still incur charges.
 
@@ -127,7 +130,7 @@ state key that matches its address. See [architecture](docs/architecture.md),
 3. Create state storage with [bootstrap](docs/bootstrap.md), or use storage you already manage.
 4. Replace the storage placeholders in `backend.tf`. Keep its explicit key or prefix.
 5. Log in through your cloud's identity mechanism. See [cloud setup](docs/cloud-setup.md).
-6. Copy the context example for the cloud, set its CLI credentials, and select it.
+6. Copy the context example for your environment, set the CLI profile, and select it.
 7. Review a saved plan, then apply it through your approved process.
 
 ```sh
@@ -156,9 +159,13 @@ Context
   Identity    : matches AWS account 111111111111, AWS region us-east-1 as arn:aws:iam::111111111111:user/operator
 ```
 
-The account, region, and state bucket come from the root's files, not the context.
-Recipes also accept the full `dev/aws/network/core` path. Run `just --list` for every
-recipe, and see [operations](docs/operations.md#select-a-context).
+Each root sets the target account, region, and state bucket. AWS contexts require
+`AWS_PROFILE`. Clear exported keys, session tokens, and web identity settings first.
+The AWS examples cover `dev`, `stage`, `prod`, `org`, and `identity`.
+
+Terminals in one checkout share the selected context. For `prod`, `org`, and `identity`,
+`just apply` requires the full path, for example `just apply prod/aws/network/core`.
+Run `just --list` for every recipe, and see [operations](docs/operations.md#select-a-context).
 
 ### Without just
 
@@ -199,6 +206,7 @@ None of these is required. Ordinary `tofu` commands work without them.
 | --- | --- | --- |
 | [Atlantis](docs/atlantis.md) | Pull request plans and applies with source and saved-plan scans and Code Owner approval | Server config tested locally |
 | [GitHub Actions OIDC](docs/cloud-setup.md#let-github-actions-assume-an-aws-role) | AWS roles that trust exact repository, branch, or environment claims | Not yet run against a live account |
+| [Granted](integrations/granted/README.md) | One CLI profile per AWS account and permission set, for `just use` contexts | Credential hand-off tested locally |
 | [Prowler](integrations/prowler/README.md) | Opt-in read-only audit role and a scheduled account scan workflow | Not yet run against a live account |
 | [Infracost](integrations/infracost/README.md) | `just cost <group> <stack>` prices a saved plan | Needs an API key; not run here |
 | [Preflight](docs/operations.md) | `just preflight <group> <stack>` compares your cloud login with a root | Tested with fake CLIs |

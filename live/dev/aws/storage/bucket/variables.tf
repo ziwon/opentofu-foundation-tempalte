@@ -32,3 +32,10 @@ variable "tags" {
   default     = {}
   nullable    = false
 }
+
+variable "tag_based_access" {
+  description = "Let IAM policies grant access by the bucket's tags."
+  type        = bool
+  default     = false
+  nullable    = false
+}

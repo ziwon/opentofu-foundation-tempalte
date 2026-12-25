@@ -20,6 +20,9 @@ to that backend through its normal authentication mechanism.
 
 ## AWS
 
+To give each environment its own account and manage who can sign in, start with
+[AWS organization and access](aws-organization.md).
+
 1. Create a private S3 state bucket in the intended account/region. Enable
    versioning, default encryption, public-access blocking, and a TLS-only policy.
 2. Grant the operator access to that bucket and deployment prefix. S3 locking
@@ -48,6 +51,10 @@ Add access logging, retention/lifecycle rules, and
 replication where your requirements call for them. Nonempty buckets resist
 deletion, and `prevent_destroy` in `modules/aws/s3-bucket` and `modules/aws/kms-key`
 makes any plan that destroys the bucket or key fail. That is not a backup or retention policy.
+
+AWS data buckets leave tag-based authorization off by default. To enable it for a
+specific bucket, review [developer access](aws-organization.md#open-a-resource-to-developers)
+and set `tag_based_access` in that root.
 
 ### Let GitHub Actions assume an AWS role
 

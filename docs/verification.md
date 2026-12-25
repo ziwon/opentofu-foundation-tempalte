@@ -12,14 +12,14 @@ reviewed revision.
 | Directory secret scan | `gitleaks dir . --redact --no-banner` |
 | History secret scan | `gitleaks git . --redact --no-banner` |
 
-OpenTofu 1.12.5 is pinned in `mise.toml`. Root locks select AWS 6.71.0,
+OpenTofu 1.12.5 is pinned in `mise.toml`. Root locks select AWS 6.72.0,
 AzureRM 5.12.0, and Google 8.10.0 under their explicit `registry.opentofu.org`
 addresses. TFLint 0.65.0 and Trivy 0.76.1 are pinned. `.tflint.hcl` pins the
 AWS 0.50.0, AzureRM 0.33.0, and Google 0.41.0 linter plugins.
 
 ## Acceptance criteria
 
-Each of the 33 live leaves must initialize and validate as a native root.
+Each of the 38 live leaves must initialize and validate as a native root.
 Stacks and core modules must have no provider configuration or backend.
 Root locks must select providers under explicit `registry.opentofu.org` addresses.
 Mock tests must cover cloud resource protections and meaningful environment inputs.

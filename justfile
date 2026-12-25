@@ -35,9 +35,10 @@ plan +target:
 destroy-plan +target:
     @root=$(python3 tools/context.py root --check "$@") && tofu -chdir="$root" plan -destroy -out=plan.tfplan
 
+# Use the full deployment path for prod, org, and identity.
 [group('opentofu')]
 apply +target:
-    @root=$(python3 tools/context.py root --check "$@") && tofu -chdir="$root" apply plan.tfplan
+    @root=$(python3 tools/context.py root --apply "$@") && tofu -chdir="$root" apply plan.tfplan
 
 [group('opentofu')]
 output +target:

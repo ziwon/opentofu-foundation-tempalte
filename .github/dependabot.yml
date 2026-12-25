@@ -19,6 +19,11 @@ updates:
       - /live/dev/gcp/bootstrap/state
       - /live/dev/gcp/network/core
       - /live/dev/gcp/storage/bucket
+      - /live/identity/aws/bootstrap/state
+      - /live/identity/aws/identity/identity-center
+      - /live/org/aws/bootstrap/state
+      - /live/org/aws/identity/identity-center
+      - /live/org/aws/organization/core
       - /live/prod/aws/bootstrap/state
       - /live/prod/aws/identity/github-actions-oidc
       - /live/prod/aws/network/core

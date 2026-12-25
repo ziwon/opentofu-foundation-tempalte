@@ -82,7 +82,7 @@ tofu apply plan.tfplan
 
 ## 포함된 것
 
-dev, stage, prod에 걸쳐 배포 루트 33개를 제공합니다.
+배포 루트 38개를 제공합니다. 33개는 dev, stage, prod용이고 5개는 AWS 조직용입니다.
 
 | 클라우드 | 네트워크 | 스토리지 | 원격 상태 |
 | --- | --- | --- | --- |
@@ -95,6 +95,9 @@ dev, stage, prod에 걸쳐 배포 루트 33개를 제공합니다.
   걸려 있습니다. [bootstrap](docs/bootstrap.md)을 참고하세요.
 - AWS에는 GitHub Actions OIDC role이 있어서, workflow가 키를 저장하지 않고 짧게
   유지되는 role을 맡습니다. [클라우드 설정](docs/cloud-setup.md#let-github-actions-assume-an-aws-role)을 참고하세요.
+- AWS에는 선택형 멀티 계정 구성이 있습니다. 환경마다 계정을 하나씩 두는 조직,
+  가드레일, 그리고 조회, 개발, 운영, 빌링 사용자를 위한 IAM Identity Center 권한을
+  만듭니다. [AWS 조직과 접근 권한](docs/aws-organization.md)을 참고하세요.
 - 예제는 컴퓨팅, NAT gateway, 공인 IP를 만들지 않습니다. 그래도 스토리지, 요청, 키,
   버전, 로그에는 요금이 생길 수 있습니다.
 
@@ -125,7 +128,7 @@ Stack과 모듈에는 provider나 backend 설정이 없습니다. 각 루트는 
 3. [bootstrap](docs/bootstrap.md)으로 상태 저장소를 만들거나, 이미 관리 중인 저장소를 씁니다.
 4. `backend.tf`의 저장소 자리표시자를 바꿉니다. 명시된 key나 prefix는 유지합니다.
 5. 클라우드의 ID 방식으로 로그인합니다. [클라우드 설정](docs/cloud-setup.md)을 참고하세요.
-6. 클라우드에 맞는 컨텍스트 예시를 복사하고, CLI 자격 증명을 설정한 뒤 선택합니다.
+6. 환경에 맞는 컨텍스트 예시를 복사하고 CLI 프로필을 설정한 뒤 선택합니다.
 7. 저장된 plan을 검토한 뒤 승인된 절차로 적용합니다.
 
 ```sh
@@ -154,9 +157,13 @@ Context
   Identity    : matches AWS account 111111111111, AWS region us-east-1 as arn:aws:iam::111111111111:user/operator
 ```
 
-계정, 리전, 상태 버킷은 컨텍스트가 아니라 루트의 파일에서 옵니다. 레시피는
-`dev/aws/network/core` 같은 전체 경로도 받습니다. 전체 레시피는 `just --list`로 볼 수
-있고, 자세한 내용은 [운영](docs/operations.md#select-a-context)을 참고하세요.
+대상 계정, 리전, 상태 버킷은 각 루트에서 정합니다. AWS 컨텍스트에는 `AWS_PROFILE`이
+필수입니다. 프로필을 바꾸기 전에 셸의 AWS 키, 세션 토큰, 웹 자격 증명 환경 변수를 해제하세요.
+AWS 예시는 `dev`, `stage`, `prod`, `org`, `identity` 환경별로 제공합니다.
+
+같은 체크아웃을 쓰는 터미널은 선택한 컨텍스트를 공유합니다. `prod`, `org`, `identity`에서는
+`just apply prod/aws/network/core`처럼 전체 경로를 지정해야 합니다. 전체 레시피는
+`just --list`로 볼 수 있습니다. 자세한 내용은 [운영](docs/operations.md#select-a-context)을 참고하세요.
 
 ### just 없이 실행하기
 
@@ -196,6 +203,7 @@ PR에서 직접 검토하세요. [품질 검사](docs/quality.md)와 [검증 범
 | --- | --- | --- |
 | [Atlantis](docs/atlantis.md) | 소스와 저장된 plan 스캔, Code Owner 승인을 거치는 PR plan과 apply | 서버 설정을 로컬에서 검증함 |
 | [GitHub Actions OIDC](docs/cloud-setup.md#let-github-actions-assume-an-aws-role) | 정확한 저장소, 브랜치, 환경 claim만 신뢰하는 AWS role | 실제 계정에서 아직 실행하지 않음 |
+| [Granted](integrations/granted/README.md) | `just use` 컨텍스트에 쓸 AWS 계정별, 권한셋별 CLI 프로필 | 자격 증명 전달을 로컬에서 검증함 |
 | [Prowler](integrations/prowler/README.md) | 선택형 읽기 전용 감사 role과 정기 계정 스캔 workflow | 실제 계정에서 아직 실행하지 않음 |
 | [Infracost](integrations/infracost/README.md) | 저장된 plan의 비용을 계산하는 `just cost <group> <stack>` | API 키가 필요하며 여기서는 실행하지 않음 |
 | [Preflight](docs/operations.md) | 클라우드 로그인과 루트를 비교하는 `just preflight <group> <stack>` | 가짜 CLI로 검증함 |

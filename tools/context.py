@@ -17,6 +17,11 @@ from preflight import preflight
 
 ROOT = Path(__file__).resolve().parents[1]
 KEYS = ("DEPLOY_ENV", "DEPLOY_CLOUD")
+AWS_PROFILE_OVERRIDES = (
+    "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
+    "AWS_ACCESS_KEY", "AWS_SECRET_KEY", "AWS_SECURITY_TOKEN",
+    "AWS_WEB_IDENTITY_TOKEN_FILE", "AWS_ROLE_ARN",
+)
 NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 # just expands variables, escapes, and inline comments; this reader does not, so it refuses them.
 NOT_PLAIN = re.compile(r"[$\\]|\s#")
@@ -26,8 +31,8 @@ STATE = {"local": "path", "s3": "key", "azurerm": "key", "gcs": "prefix"}
 LOCATION = {"s3": ("bucket", "region"), "azurerm": ("storage_account_name", "container_name"),
             "gcs": ("bucket",)}
 USAGE = """usage: context.py use [NAME]
-       context.py root [--check] <group> <stack>
-       context.py root [--check] <environment>/<cloud>/<group>/<stack>"""
+       context.py root [--check|--apply] <group> <stack>
+       context.py root [--check|--apply] <environment>/<cloud>/<group>/<stack>"""
 
 
 class ContextError(Exception):
@@ -51,6 +56,14 @@ def read(path):
     selected = (values["DEPLOY_ENV"], values["DEPLOY_CLOUD"])
     if not all(NAME.fullmatch(part) for part in selected) or not (ROOT / "live").joinpath(*selected).is_dir():
         raise ContextError(f"{path.name} selects live/{'/'.join(selected)}, which does not exist")
+    if values["DEPLOY_CLOUD"] == "aws":
+        if not values.get("AWS_PROFILE", "").strip():
+            raise ContextError(f"{path.name} needs a nonblank AWS_PROFILE")
+        for key in AWS_PROFILE_OVERRIDES:
+            if key in values:
+                raise ContextError(f"remove {key} from {path.name} and use AWS_PROFILE")
+            if os.environ.get(key):
+                raise ContextError(f"unset {key} in this shell to use AWS_PROFILE from {path.name}")
     return values
 
 
@@ -105,7 +118,7 @@ def selected():
     return None, None
 
 
-def resolve(target, context):
+def resolve(target, context, apply):
     name, values = context
     if len(target) == 2 and values is None:
         raise ContextError("give <environment>/<cloud>/<group>/<stack>, "
@@ -124,6 +137,8 @@ def resolve(target, context):
     if values and parts[:2] != (values["DEPLOY_ENV"], values["DEPLOY_CLOUD"]):
         raise ContextError(f"{deployment} is in {parts[0]}/{parts[1]}, but {name} selects "
                            f"{values['DEPLOY_ENV']}/{values['DEPLOY_CLOUD']}. Run `just use` to switch")
+    if apply and len(target) == 2 and parts[0] in ("prod", "org", "identity"):
+        raise ContextError(f"{name} selects {parts[0]}. Use the full path with `just apply {deployment}`")
     return deployment
 
 
@@ -131,8 +146,8 @@ def apply_credentials(context):
     """Use the context's credential settings, and refuse ones the shell already overrides."""
     name, values = context
     for key, value in (values or {}).items():
-        if key not in KEYS and (active := os.environ.setdefault(key, value)) != value:
-            raise ContextError(f"this shell sets {key}={active}, but {name} sets {key}={value}. "
+        if key not in KEYS and os.environ.setdefault(key, value) != value:
+            raise ContextError(f"this shell sets a different {key} than {name}. "
                                "Run `direnv reload` or start a new shell")
 
 
@@ -173,9 +188,10 @@ def summary(deployment, context):
 
 
 def root(arguments):
-    check = arguments[:1] == ["--check"]
+    apply = arguments[:1] == ["--apply"]
+    check = apply or arguments[:1] == ["--check"]
     context = selected()
-    deployment = resolve(arguments[1:] if check else arguments, context)
+    deployment = resolve(arguments[1:] if check else arguments, context, apply)
     apply_credentials(context)
     rows = summary(deployment, context)
     ok = True

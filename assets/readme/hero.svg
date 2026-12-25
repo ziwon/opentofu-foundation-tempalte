@@ -13,7 +13,7 @@
     <text x="64" y="306" font-size="24">Run plain tofu. No runner, no generator.</text>
     <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#5F646B">
       <text x="64" y="378">AWS · Azure · GCP · local</text>
-      <text x="64" y="404">33 roots · dev / stage / prod</text>
+      <text x="64" y="404">38 roots · org / identity / dev / stage / prod</text>
     </g>
   </g>
 

@@ -7,3 +7,10 @@
 /atlantis.yaml @REPLACE_OWNER/REPLACE_TEAM
 /mise.toml @REPLACE_OWNER/REPLACE_TEAM
 /.tflint.hcl @REPLACE_OWNER/REPLACE_TEAM
+# These paths decide who can reach which AWS account.
+/live/org/ @REPLACE_OWNER/REPLACE_TEAM
+/live/identity/ @REPLACE_OWNER/REPLACE_TEAM
+/stacks/aws/organization/ @REPLACE_OWNER/REPLACE_TEAM
+/stacks/aws/identity/ @REPLACE_OWNER/REPLACE_TEAM
+/modules/aws/organization/ @REPLACE_OWNER/REPLACE_TEAM
+/modules/aws/identity-center/ @REPLACE_OWNER/REPLACE_TEAM

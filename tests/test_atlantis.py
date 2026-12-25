@@ -13,7 +13,7 @@ REPOSITORY = "../../../../.."
 
 
 class AtlantisProjectsTests(unittest.TestCase):
-    def test_default_projects_exclude_bootstrap_and_local_state(self):
+    def test_default_projects_exclude_bootstrap_local_state_and_account_access(self):
         document = atlantis.configuration(atlantis.ROOT)
         projects = document["projects"]
         self.assertTrue(projects)
@@ -21,6 +21,7 @@ class AtlantisProjectsTests(unittest.TestCase):
         for project in projects:
             self.assertNotIn("/bootstrap/", project["dir"])
             self.assertNotIn("/local/", project["dir"])
+            self.assertNotIn(project["name"].split("/")[0], ("org", "identity"))
             self.assertTrue((atlantis.ROOT / project["dir"] / "backend.tf").is_file())
             self.assertEqual(project["terraform_distribution"], "opentofu")
             self.assertEqual(project["workspace"], "default")

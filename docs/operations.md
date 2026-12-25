@@ -9,8 +9,9 @@ variables your cloud CLI reads. The repository ships examples for each cloud:
 cp .env.aws.dev.example .env.aws.dev
 ```
 
-Set the CLI variables in the copy. AWS uses `AWS_PROFILE` and `AWS_REGION`, Azure can
-use `AZURE_CONFIG_DIR`, and GCP uses `CLOUDSDK_ACTIVE_CONFIG_NAME`. Then select it:
+Set the CLI variables in the copy. Each AWS context needs a nonblank `AWS_PROFILE`.
+Set `AWS_REGION` to the root's region. Azure can use `AZURE_CONFIG_DIR`, and GCP
+uses `CLOUDSDK_ACTIVE_CONFIG_NAME`. Select your context with `just use`.
 
 ```sh
 just use aws.dev   # or `just use` to pick from a numbered list
@@ -20,6 +21,19 @@ just use aws.dev   # or `just use` to pick from a numbered list
 recipes take `<group> <stack>` and fill in the environment and cloud. Run
 `direnv allow` once if you want your shell to load the same variables for native
 `tofu` commands. Context files are ignored by Git.
+
+Keep AWS credentials out of the context file. Before you select or use an AWS
+context, clear exported keys, session tokens, and web identity settings that can
+[override profile credentials](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-envvars.html).
+
+```sh
+unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+unset AWS_ACCESS_KEY AWS_SECRET_KEY AWS_SECURITY_TOKEN
+unset AWS_WEB_IDENTITY_TOKEN_FILE AWS_ROLE_ARN
+```
+
+For temporary credentials or OIDC automation without a profile, run a full path
+such as `just plan dev/aws/network/core` with no context selected.
 
 A context does not hold account IDs, expected regions, or state buckets. Those stay in
 each root's `terraform.tfvars.json` and `backend.tf`, so a context cannot point a root
@@ -44,6 +58,12 @@ preflight below. `validate`, `test`, `lock`, and `cost` need no cloud login and 
 Every root recipe also accepts the full `<environment>/<cloud>/<group>/<stack>` path.
 Without a context, any root works. With one, the path must be inside it. A `.env`
 that you wrote by hand is loaded by `just` but is not a context, so only full paths work.
+
+For `prod`, `org`, and `identity`, `just apply` requires the full path even after
+`just use`. For example, with the production AWS context selected, you can run
+`just plan network core`. After review and approval, use `just apply prod/aws/network/core`.
+All terminals in one checkout share the `.env` link. A switch in another terminal can
+change the next short command's target. Use a full path to detect a mismatch.
 
 ## Check your identity before planning
 
